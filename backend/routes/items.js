@@ -186,35 +186,4 @@ router.delete('/:id', async (request, response) => {
     };
 });
 
-app.post('/login', async (req, res) => {
-  try {
-    const { username, password } = req.body;
-
-    if (!username || !password) {
-      return res.status(400).json({ message: 'Username and password are required' });
-    }
-
-    const user = await knex('users')
-      .where({ username: username.trim() })
-      .first();
-
-    if (!user || user.password !== password) {
-      return res.status(401).json({ message: 'Invalid username or password' });
-    }
-
-    const isManager = user.username.toLowerCase() === 'manager';
-
-    res.status(200).json({
-      id: user.id ?? user.user_id,
-      first_name: user.f_name ?? user.first_name,
-      last_name: user.l_name ?? user.last_name,
-      username: user.username,
-      isManager,
-    });
-  } catch (error) {
-    console.error('Login error:', error);
-    res.status(500).json({ message: 'Login failed' });
-  }
-});
-
 export default router;

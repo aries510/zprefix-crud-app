@@ -2,12 +2,20 @@ import { useState, useEffect } from 'react'
 import './App.css'
 import CreateItemModal from './components/CreateItemModal';
 import EditItemModal from './components/EditItemModal';
+import LoginModal from './components/LoginModal';
 
 function App() {
   const [items, setItems] = useState([]);
   const [users, setUsers] = useState([]);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [currentUser, setCurrentUser] = useState(() => {
+    const saved = localStorage.getItem('currentUser');
+    return saved
+      ? JSON.parse(saved)
+      : null;
+  });
+const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -139,6 +147,24 @@ function App() {
     setUsers((previous) => [...previous, userDataFormatted])
   };
 
+  const handleLoginSuccess = (user) => {
+    setCurrentUser(user);
+    localStorage.setItem('currentUser', JSON.stringify(user));
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    localStorage.removeItem('currentUser');
+  };
+
+  const visibleItems = items.filter((item) => {
+    if (!currentUser || currentUser.isManager) {
+      return true
+    };
+    const ownerId = item.user_id ?? item.owner?.id;
+    return ownerId === currentUser.id;
+  });
+
   if(loading) {
     return (
       <div className='loading'>
@@ -151,14 +177,34 @@ function App() {
     <main>
       <header className='header'>
         <h1>Z-Prefix CRUD Inventory App</h1>
-        <span className='item-count'>{items.length} items</span>
-        <button onClick={() => setIsCreateOpen(true)}>Add New Item</button>
+        <span className='item-count'>{visibleItems.length} items</span>
+        {currentUser && (
+          <button onClick={() => setIsCreateOpen(true)}>Add New Item</button>
+        )}
+        {currentUser ? (
+          <div className='auth-controls'>
+            <span>
+              Welcome, {currentUser.first_name} {currentUser.isManager ? '(Manager)' : ''}
+            </span>
+            <button onClick={handleLogout}>Log Out</button>
+          </div>
+        ) : (
+          <button onClick={() => setIsLoginOpen(true)}>Log In</button>
+        )}
+
+        <LoginModal
+          isOpen={isLoginOpen}
+          onClose={() => setIsLoginOpen(false)}
+          onLoginSuccess={handleLoginSuccess}
+        />
+
         <CreateItemModal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
         onCreate={createNewItem}
         onCreateUser={createUser}
         users={users}
+        currentUser={currentUser}
       />
       </header>
 
@@ -167,37 +213,43 @@ function App() {
           Error: {error}
         </div>
       )}
-
+      {/* Edit Item Modal appears under the header at the top of the page */}
       <EditItemModal
                 item={editingItem}
                 onClose={() => setEditingItem(null)}
                 onUpdate={updateItem}
                 onCreateUser={createUser}
                 users={users}
+                currentUser={currentUser}
               />
 
       {items.length === 0 ? (
         <p className='empty-items'>No items to display</p>
       ) : (
         <ul>
-          {items.map((item) => (
-            <li key={item.id} className='item-list'>
-              <div className='item-row'>
-                <h3>{item.name}</h3>
-                <p>{item.description}</p>
-                <p>QTY: {item.qty}</p>
-                <p>Owner: {' '} {item.owner?.first_name} {item.owner?.last_name}</p>
-              </div>
-              <div className='item-row-btn'>
-                <button onClick={() => setEditingItem(item)}>
-                  Edit
-                </button>
-                <button onClick={() => deleteItem(item.id)}>
-                  Delete
-                </button>
-              </div>
-            </li>
-          ))}
+          {visibleItems.map((item) => {
+            const ownerId = item.user_id ?? item.owner?.id;
+            const canModify = currentUser && (currentUser.isManager || ownerId === currentUser.id);
+
+            return (
+              <li key={item.id} className='item-list'>
+                <div className='item-row'>
+                  <h3>{item.name}</h3>
+                  <p>{item.description}</p>
+                  <p>QTY: {item.qty}</p>
+                  <p>Owner: {item.owner?.first_name} {item.owner?.last_name}</p>
+                </div>
+
+                {/* Render Edit and Delete buttons if user owns the item or is manager */}
+                {canModify && (
+                  <div className='item-row-btn'>
+                    <button onClick={() => setEditingItem(item)}>Edit</button>
+                    <button onClick={() => deleteItem(item.id)}>Delete</button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </main>

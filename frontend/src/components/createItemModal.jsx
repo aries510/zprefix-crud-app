@@ -1,12 +1,20 @@
-import { useState, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 
-function CreateItemModal({ isOpen, onClose, onCreate, onCreateUser, users = [] }) {
+function CreateItemModal({ isOpen, onClose, onCreate, onCreateUser, users = [], currentUser }) {
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
     const [qty, setQty] = useState(1);
     const [ownerName, setOwnerName] = useState('');
     const [submit, setSubmit] = useState(false);
     const [error, setError] = useState(null);
+
+    useEffect(() => {
+        if (isOpen && currentUser && !currentUser.isManager) {
+            setOwnerName(`${currentUser.first_name} ${currentUser.last_name}`);
+        } else if (isOpen) {
+            setOwnerName('');
+        }
+    }, [isOpen, currentUser]);
 
     const matchedUser = useMemo(() => {
         const formatted = ownerName.trim().toLowerCase();
@@ -112,6 +120,7 @@ function CreateItemModal({ isOpen, onClose, onCreate, onCreateUser, users = [] }
                             value={ownerName}
                             onChange={(event) => setOwnerName(event.target.value)}
                             placeholder="First and Last name..."
+                            disabled={!currentUser?.isManager}
                             required
                         />
                         <datalist id="users-datalist">

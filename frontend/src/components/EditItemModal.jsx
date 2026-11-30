@@ -6,6 +6,7 @@ function EditItemModal({
     onUpdate,
     OnCreateUser,
     users = [],
+    currentUser
 }) {
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
@@ -138,6 +139,7 @@ function EditItemModal({
                             value={ownerName}
                             onChange={(event) => setOwnerName(event.target.value)}
                             placeholder="First and Last name..."
+                            disabled={!currentUser?.isManager}
                             required
                         />
                         <datalist id="edit-users-datalist">
