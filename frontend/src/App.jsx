@@ -1,29 +1,52 @@
 import { useState, useEffect } from 'react'
 import './App.css'
+import CreateItemModal from './components/CreateItemModal';
+import EditItemModal from './components/EditItemModal';
 
 function App() {
   const [items, setItems] = useState([]);
   const [users, setUsers] = useState([]);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  useEffect(() => {
-    const getItems = async () => {
+  const getItems = async () => {
       try {
-        const apiFetchResponse = await fetch("http://localhost:8080/items");
-        if(!apiFetchResponse.ok) {
-          throw new Error(`Failed to fetch: ${apiFetchResponse.status}`)
+        const apiFetchItems = await fetch("http://localhost:8080/items");
+        if(!apiFetchItems.ok) {
+          throw new Error(`Failed to fetch: ${apiFetchItems.status}`)
         };
-        const fetchItemsOutput = await apiFetchResponse.json();
+        const fetchItemsOutput = await apiFetchItems.json();
         setItems(fetchItemsOutput);
       } catch(error) {
         setError(error.message)
       } finally {
         setLoading(false)
       }
-    };
+  };
+
+  const getUsers = async () => {
+    try {
+      const apiFetchUsers = await fetch("http://localhost:8080/users");
+      if(!apiFetchUsers.ok) {
+        throw new Error(`Failed to fetch users: ${apiFetchUsers.status}`)
+      };
+      const users = await apiFetchUsers.json();
+      const usersFormatted = users.map((user) => ({
+        id: user.id ?? user.user_id,
+        first_name: user.first_name ?? user.f_name,
+        last_name: user.last_name ?? user.l_name,
+      }));
+      setUsers(usersFormatted);
+    } catch(error) {
+      console.error('Error loading users:', error);
+    }
+  };
+
+  useEffect(() => {
     getItems();
+    getUsers();
   }, []);
 
   const createNewItem = async (newItem) => {
@@ -33,8 +56,9 @@ function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newItem),
       });
-      if(!postItemResponse) {
-        throw new Error(`Create failed: ${postItemResponse.status}`);
+      if(!postItemResponse.ok) {
+        const errorData = await postItemResponse.json().catch(() => ({}))
+        throw new Error(errorData.message || `Create failed: ${postItemResponse.status}`);
       };
       const itemCreatedSuccessfully = await postItemResponse.json();
       setItems((items) => [...items, itemCreatedSuccessfully]);
@@ -46,17 +70,35 @@ function App() {
   const updateItem = async (id, specifiedFields) => {
     try {
       const updateItemResponse = await fetch(`http://localhost:8080/items/${id}`, {
-        method: 'PUT',
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(specifiedFields),
       });
-      if(!updateItemResponse) {
+      if(!updateItemResponse.ok) {
         throw new Error(`Update failed: ${updateItemResponse.status}`)
       };
-      const updateItemSuccessful = await updateItemResponse.json();
-      setItems((items) => items.map((item) => (item.id === id ? updateItemSuccessful : item)));
+      const rawResponse = await updateItemResponse.json();
+      const updatedData = Array.isArray(rawResponse) ? rawResponse[0] : rawResponse;
+
+      const targetUserId = updatedData.user_id ?? specifiedFields.user_id;
+      const matchedOwner = users.find((u) => u.id === targetUserId);
+
+      setItems((prevItems) => prevItems.map((item) => {
+        if(item.id !== id) {
+          return item
+        }
+        return {
+          ...item,
+          ...updatedData,
+          id: updatedData.id ?? updatedData.item_id ?? id,
+          owner: updatedData.owner ?? (matchedOwner
+            ? { first_name: matchedOwner.first_name, last_name: matchedOwner.last_name }
+            : item.owner),
+        }
+      }))
     } catch(error) {
       setError(error.message);
+      throw error;
     };
   };
 
@@ -86,15 +128,15 @@ function App() {
     };
 
     const userData = await dbCreateUserAction.json();
-    const rawUserData = Array.isArray(userData) ? userData : userData;
+    const rawUserData = Array.isArray(userData) ? userData[0] : userData;
 
     const userDataFormatted = {
-      id: rawUserData.user.id ?? rawUserData.id,
+      id: rawUserData.user_id ?? rawUserData.id,
       first_name: rawUserData.f_name ?? rawUserData.first_name,
       last_name: rawUserData.l_name ?? rawUserData.last_name,
     };
 
-    setUsers
+    setUsers((previous) => [...previous, userDataFormatted])
   };
 
   if(loading) {
@@ -110,7 +152,14 @@ function App() {
       <header className='header'>
         <h1>Z-Prefix CRUD Inventory App</h1>
         <span className='item-count'>{items.length} items</span>
-        <button onClick={() => createNewItem()}>Add New Item</button>
+        <button onClick={() => setIsCreateOpen(true)}>Add New Item</button>
+        <CreateItemModal
+        isOpen={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        onCreate={createNewItem}
+        onCreateUser={createUser}
+        users={users}
+      />
       </header>
 
       {error && (
@@ -118,6 +167,14 @@ function App() {
           Error: {error}
         </div>
       )}
+
+      <EditItemModal
+                item={editingItem}
+                onClose={() => setEditingItem(null)}
+                onUpdate={updateItem}
+                onCreateUser={createUser}
+                users={users}
+              />
 
       {items.length === 0 ? (
         <p className='empty-items'>No items to display</p>
@@ -129,10 +186,10 @@ function App() {
                 <h3>{item.name}</h3>
                 <p>{item.description}</p>
                 <p>QTY: {item.qty}</p>
-                <p>Owner: {item.owner.first_name} {item.owner.last_name}</p>
+                <p>Owner: {' '} {item.owner?.first_name} {item.owner?.last_name}</p>
               </div>
               <div className='item-row-btn'>
-                <button onClick={() => updateItem(item.id, item)}>
+                <button onClick={() => setEditingItem(item)}>
                   Edit
                 </button>
                 <button onClick={() => deleteItem(item.id)}>

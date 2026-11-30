@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 
-function CreateItemModal({ isOpen, onClose, onCreate, users = [] }) {
+function CreateItemModal({ isOpen, onClose, onCreate, onCreateUser, users = [] }) {
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
     const [qty, setQty] = useState(1);

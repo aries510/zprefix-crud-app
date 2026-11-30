@@ -71,7 +71,7 @@ router.post('/', async (request, response) => {
         const { user_id, name, description, qty } = request.body;
 
         if (!user_id || !name) {
-            response.status(400).json({ message: "Name and user fields are required." })
+            return response.status(400).json({ message: "Name and user fields are required." })
         };
 
         const [newItem] = await knex('items')
@@ -85,7 +85,7 @@ router.post('/', async (request, response) => {
 
     const owner = await knex('users')
             .where({ id: newItem.user_id })
-            .select('f_name', 'l_name')
+            .select('id', 'f_name', 'l_name')
             .first();
 
     response.status(201).json({
@@ -104,7 +104,7 @@ router.post('/', async (request, response) => {
         if (error.code === '23503') {
             return response.status(404).json({ message: 'User does not exist' });
         }
-        res.status(500).json({ message: 'Failed to create item' });
+        response.status(500).json({ message: 'Failed to create item' });
     };
 });
 
@@ -131,25 +131,28 @@ router.patch('/:id', async (request, response) => {
             return response.status(400).json({ message: 'Provide at least one field to update.' });
         };
 
-        const dbItemUpdateAction = await knex('items')
-            .where({ id: id })
+        const [updatedItem] = await knex('items')
+            .where({ id })
             .update(updates)
-            .returning('*');
+            .returning('*')
 
-        if (!dbItemUpdateAction) {
+        if (!updatedItem) {
             return response.status(404).json({ message: `Item id: ${id} not found` })
         };
 
-        const owner = await knex('users')
-            .where({ id: dbItemUpdateAction.user_id })
-            .select('f_name', 'l_name')
-            .first();
+        let owner = null;
+        if(updatedItem.user_id) {
+            owner = await knex('users')
+                .where({ id: updatedItem.user_id })
+                .select('id', 'f_name', 'l_name')
+                .first();
+        };
 
         response.status(200).json({
-            id: dbItemUpdateAction.id,
-            name: dbItemUpdateAction.name,
-            description: dbItemUpdateAction.description,
-            qty: dbItemUpdateAction.qty,
+            id: updatedItem.id,
+            name: updatedItem.name,
+            description: updatedItem.description,
+            qty: updatedItem.qty,
             owner: {
                 id: owner.id,
                 first_name: owner.f_name,
@@ -181,6 +184,37 @@ router.delete('/:id', async (request, response) => {
         console.error('Error deleing item:', error);
         response.status(500).json({ message: 'Failed to delete item' });
     };
+});
+
+app.post('/login', async (req, res) => {
+  try {
+    const { username, password } = req.body;
+
+    if (!username || !password) {
+      return res.status(400).json({ message: 'Username and password are required' });
+    }
+
+    const user = await knex('users')
+      .where({ username: username.trim() })
+      .first();
+
+    if (!user || user.password !== password) {
+      return res.status(401).json({ message: 'Invalid username or password' });
+    }
+
+    const isManager = user.username.toLowerCase() === 'manager';
+
+    res.status(200).json({
+      id: user.id ?? user.user_id,
+      first_name: user.f_name ?? user.first_name,
+      last_name: user.l_name ?? user.last_name,
+      username: user.username,
+      isManager,
+    });
+  } catch (error) {
+    console.error('Login error:', error);
+    res.status(500).json({ message: 'Login failed' });
+  }
 });
 
 export default router;

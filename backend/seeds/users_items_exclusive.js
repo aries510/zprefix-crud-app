@@ -19,7 +19,8 @@ export async function seed(knex) {
     { f_name: 'Han', l_name: 'Lue', username: 'rx7', password: 'test' },
     { f_name: 'Neela', l_name: 'Ezar', username: 'rx8', password: 'test' },
     { f_name: 'Takashi', l_name: 'Kamata', username: '350z', password: 'test' },
-    { f_name: 'Earl', l_name: 'Hu', username: 'silvia', password: 'test' }
+    { f_name: 'Earl', l_name: 'Hu', username: 'silvia', password: 'test' },
+    { f_name: 'Manager', l_name: 'Prototype', username: 'manager', password: 'test' }
   ]);
 
   await knex('items').insert([
