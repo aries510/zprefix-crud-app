@@ -20,6 +20,7 @@ function App() {
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
+  const [viewMode, setViewMode] = useState('mine')
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -154,19 +155,21 @@ function App() {
   const handleLoginSuccess = (user) => {
     setCurrentUser(user);
     localStorage.setItem('currentUser', JSON.stringify(user));
+    setViewMode('mine');
   };
 
   const handleLogout = () => {
     setCurrentUser(null);
     localStorage.removeItem('currentUser');
+    setViewMode('all');
   };
 
   const visibleItems = items.filter((item) => {
-    if (!currentUser || currentUser.isManager) {
+    if (!currentUser || viewMode === 'all') {
       return true
     };
     const ownerId = item.user_id ?? item.owner?.id;
-    return ownerId === currentUser.id;
+    return Number(ownerId) === Number(currentUser.id);
   });
 
   const handleRegisterSuccess = (newUser) => {
@@ -188,7 +191,25 @@ function App() {
         <h1>Z-Prefix CRUD Inventory App</h1>
         <span className='item-count'>{visibleItems.length} items</span>
         {currentUser && (
-          <button onClick={() => setIsCreateOpen(true)}>Add New Item</button>
+          <div className="view-toggle">
+            <button
+              type="button"
+              onClick={() => setViewMode('mine')}
+              disabled={viewMode === 'mine'}
+            >
+              My Inventory
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('all')}
+              disabled={viewMode === 'all'}
+            >
+              All Items
+            </button>
+            <button type="button" onClick={() => setIsCreateOpen(true)}>
+              Add New Item
+            </button>
+          </div>
         )}
         {currentUser ? (
           <div className='auth-controls'>
