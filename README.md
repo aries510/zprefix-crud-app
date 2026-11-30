@@ -1,6 +1,6 @@
 # Z-Prefix CRUD Inventory App
 
-A full-stack inventory management web application with role-based access control. Public visitors can browse inventory items in read-only mode, standard users can manage only the items they own, and an Inventory Manager can view, create, edit, and delete items across all users.
+A full-stack inventory management web application with role-based access control. Visitors can browse all inventory items and inspect full item details in read-only mode, registered users can create accounts and manage their own inventory or browse all items, and an Inventory Manager has full administrative visibility and control across all users.
 
 ## Quick Start (Docker Compose)
 
@@ -10,45 +10,59 @@ From the root directory, build and start all services (`db`, `api`, and `fronten
 docker compose up --build
 ```
 
-- The `api` container automatically waits for PostgreSQL 18 to become ready, runs `knex migrate:latest` and `knex seed:run`, and starts the backend on `http://localhost:8080`.
+- The `api` container automatically waits for PostgreSQL 18 to become healthy, runs `knex migrate:latest` and `knex seed:run`, and starts the backend on `http://localhost:8080`.
 - Open the frontend in your browser at **`http://localhost:5173`**.
 
 *(To stop all containers when finished, run `docker compose down`.)*
 
 ## Instructor Testing & Login Guide
 
-Please test all three permission levels using the credentials below:
+All user stories and permission levels can be tested using the workflows below:
 
-### 1. Public View (Logged Out)
+### 1. Public View (Logged Out Visitor)
 - Open `http://localhost:5173` without logging in.
-- **Expected Behavior:** Displays all seeded inventory items and owner details in **read-only mode**. No **Add**, **Edit**, or **Delete** buttons are visible.
+- **Expected Behavior:**
+  - Displays all seeded inventory items in **read-only mode** with no **Add**, **Edit**, or **Delete** buttons.
+  - Item descriptions longer than 100 characters are truncated with `...`.
+  - Clicking any item opens the **Item Detail Modal** showing the full, untruncated description, quantity, and owner.
 
-### 2. Inventory Manager View
+### 2. Account Creation (Sign Up)
+- Click **Sign Up** in the header and submit a first name, last name, unique username, and password.
+- **Expected Behavior:** Creates the new user in PostgreSQL (`POST /users`), logs the user in automatically, and redirects to their empty **My Inventory** view.
+
+### 3. Standard User View (`skyline`)
 - Click **Log In** and enter:
-  - **Username:** `manager`
-  - **Password:** `test`
-- **Expected Behavior:** Displays **all inventory items** across all users, with full **Add New Item**, **Edit**, and **Delete** permissions, plus the ability to assign or reassign item owners.
-
-### 3. Standard User View
-- Log out of the manager account, click **Log In**, and enter:
   - **Username:** `skyline`
   - **Password:** `test`
-- **Expected Behavior:** Displays **only the items owned by Brian O'Conner (`skyline`)** (initially *Nissan Skyline GT-R R34*). You can **Add**, **Edit**, and **Delete** items belonging to `skyline`, and any newly created items are automatically assigned to `skyline`.
+- **Expected Behavior:**
+  - Automatically opens **My Inventory**, showing only items owned by Brian O'Conner (`skyline`) (initially *Nissan Skyline GT-R R34*).
+  - Supports **Add New Item** (auto-assigned to the logged-in user), **Edit**, and **Delete** on owned items.
+  - Clicking **All Items** displays every user's inventory while restricting **Edit** and **Delete** buttons strictly to items owned by `skyline`.
+
+### 4. Inventory Manager View (`manager`)
+- Log out, click **Log In**, and enter:
+  - **Username:** `manager`
+  - **Password:** `test`
+- **Expected Behavior:**
+  - Opens **My Inventory** on login and switches to **All Items** to view every item across all users.
+  - Has full **Add**, **Edit**, and **Delete** permissions across all items, including the ability to assign or reassign item owners.
 
 *(All other seeded accounts—`eclipse`, `undercover`, `cyber`, `cigar`, `evo`, `rx7`, `rx8`, `350z`, and `silvia`—also use the password `test`.)*
 
 ## Features
 
-- **Role-Based Access Control (RBAC):** Distinct read-only public view, owner-scoped standard user view, and global Inventory Manager view.
-- **Full CRUD Inventory Management:** Create, read, update (`PATCH`), and delete inventory items via modal forms with validation and error handling.
-- **User Lookup & Auto-Creation:** Autocomplete (`datalist`) for existing users and automatic user creation when the Inventory Manager enters a new first and last name.
+- **Authentication & Registration:** Create new accounts (`Sign Up`) or log in with existing credentials (`Log In`) persisted across page refreshes.
+- **Role-Based Access Control (RBAC):** Read-only public visitor view, owner-scoped standard user permissions, and global Inventory Manager privileges.
+- **Inventory View Filtering:** Toggle seamlessly between **My Inventory** (default on login) and **All Items**.
+- **100-Character Truncation & Single-Item View:** List cards truncate long descriptions at 100 characters with `...`; clicking any item opens a modal with complete item details.
+- **Full CRUD Management:** Create, read, update (`PATCH`), and delete items via modal interfaces with real-time UI updates and error handling.
 
 ## Tech Stack
 
 - **Frontend:** React 18, React Router v7, Vite 5, CSS
 - **Backend:** Node.js (ES Modules), Express 5, Knex.js, CORS
 - **Database:** PostgreSQL 18 (`pg`)
-- **Containerization:** Docker & Docker Compose
+- **Containerization:** Docker & Docker Compose (`db`, `api`, `frontend`)
 
 ## Project Structure
 
@@ -63,6 +77,8 @@ Please test all three permission levels using the credentials below:
 │   └── server.js           # API entry point (CORS enabled for localhost:5173)
 ├── frontend/               # React + Vite client (port 5173)
 │   └── src/
+│       ├── components/     # CreateItemModal, EditItemModal, ItemDetailModal, LoginModal, RegisterModal
+│       └── App.jsx         # Main inventory view, RBAC filtering, and state management
 ├── docker-compose.yml      # Multi-container orchestration (db, api, frontend)
 └── README.md
 ```
@@ -105,6 +121,6 @@ If running locally without Docker, ensure PostgreSQL is running on port `5432` w
 | `POST` | `/users/login` | Authenticate user credentials (`username`, `password`) and return role status |
 | `GET` | `/users` | Retrieve all registered users |
 | `GET` | `/users/:id` | Retrieve a single user by ID |
-| `POST` | `/users` | Create a new user (`f_name`, `l_name`, `username`, `password` required) |
+| `POST` | `/users` | Register a new user (`f_name`, `l_name`, `username`, `password` required) |
 | `PATCH` | `/users/:id` | Update one or more user fields (`f_name`, `l_name`, `username`, `password`) |
 | `DELETE` | `/users/:id` | Delete a user by ID (`ON DELETE CASCADE` removes associated items) |
