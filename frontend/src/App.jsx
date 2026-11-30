@@ -4,6 +4,7 @@ import CreateItemModal from './components/CreateItemModal';
 import EditItemModal from './components/EditItemModal';
 import LoginModal from './components/LoginModal';
 import RegisterModal from './components/RegisterModal';
+import ItemDetailModal from './components/ItemDetailModal';
 
 function App() {
   const [items, setItems] = useState([]);
@@ -17,7 +18,8 @@ function App() {
       : null;
   });
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
-const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -231,13 +233,18 @@ const [isLoginOpen, setIsLoginOpen] = useState(false);
       )}
       {/* Edit Item Modal appears under the header at the top of the page */}
       <EditItemModal
-                item={editingItem}
-                onClose={() => setEditingItem(null)}
-                onUpdate={updateItem}
-                onCreateUser={createUser}
-                users={users}
-                currentUser={currentUser}
-              />
+        item={editingItem}
+        onClose={() => setEditingItem(null)}
+        onUpdate={updateItem}
+        onCreateUser={createUser}
+        users={users}
+        currentUser={currentUser}
+      />
+      {/* Item details modal appears at the top under the header */}
+      <ItemDetailModal
+        item={selectedItem}
+        onClose={() => setSelectedItem(null)}
+      />
 
       {items.length === 0 ? (
         <p className='empty-items'>No items to display</p>
@@ -249,9 +256,13 @@ const [isLoginOpen, setIsLoginOpen] = useState(false);
 
             return (
               <li key={item.id} className='item-list'>
-                <div className='item-row'>
+                <div className='item-row' onClick={() => setSelectedItem(item)} style={{ cursor: 'pointer' }}>
                   <h3>{item.name}</h3>
-                  <p>{item.description}</p>
+                  <p>
+                    {item.description.length > 100
+                      ? `${item.description.slice(0, 100)}...`
+                      : item.description}
+                  </p>
                   <p>QTY: {item.qty}</p>
                   <p>Owner: {item.owner?.first_name} {item.owner?.last_name}</p>
                 </div>
