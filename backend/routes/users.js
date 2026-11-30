@@ -55,7 +55,7 @@ router.post('/', async (request, response) => {
         const {f_name, l_name, username, password} = request.body;
 
         if(!f_name || !l_name || !username || !password) {
-            response.status(400).json({message: "All fields are required." })
+            return response.status(400).json({message: "All fields are required." })
         };
 
         const [newUser] = await knex('users')
@@ -80,7 +80,7 @@ router.post('/', async (request, response) => {
         if (error.code === '23505') {
             return response.status(409).json({ message: 'Username already exists' });
         }
-        res.status(500).json({ message: 'Failed to create user' });
+        response.status(500).json({ message: 'Failed to create user' });
     };
 });
 
