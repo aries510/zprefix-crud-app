@@ -3,6 +3,7 @@ import './App.css'
 import CreateItemModal from './components/CreateItemModal';
 import EditItemModal from './components/EditItemModal';
 import LoginModal from './components/LoginModal';
+import RegisterModal from './components/RegisterModal';
 
 function App() {
   const [items, setItems] = useState([]);
@@ -15,6 +16,7 @@ function App() {
       ? JSON.parse(saved)
       : null;
   });
+  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
 const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -165,6 +167,11 @@ const [isLoginOpen, setIsLoginOpen] = useState(false);
     return ownerId === currentUser.id;
   });
 
+  const handleRegisterSuccess = (newUser) => {
+    setUsers((previousUsers) => [...previousUsers, newUser]);
+    handleLoginSuccess(newUser);
+  };
+
   if(loading) {
     return (
       <div className='loading'>
@@ -189,13 +196,22 @@ const [isLoginOpen, setIsLoginOpen] = useState(false);
             <button onClick={handleLogout}>Log Out</button>
           </div>
         ) : (
-          <button onClick={() => setIsLoginOpen(true)}>Log In</button>
+          <div className='auth-controls'>
+            <button onClick={() => setIsLoginOpen(true)}>Log In</button>
+            <button onClick={() => setIsRegisterOpen(true)}>Sign Up</button>
+          </div>
         )}
 
         <LoginModal
           isOpen={isLoginOpen}
           onClose={() => setIsLoginOpen(false)}
           onLoginSuccess={handleLoginSuccess}
+        />
+
+        <RegisterModal
+          isOpen={isRegisterOpen}
+          onClose={() => setIsRegisterOpen(false)}
+          onRegisterSuccess={handleRegisterSuccess}
         />
 
         <CreateItemModal

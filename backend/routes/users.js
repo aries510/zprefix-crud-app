@@ -71,7 +71,8 @@ router.post('/', async (request, response) => {
             id: newUser.id,
             first_name: newUser.f_name,
             last_name: newUser.l_name,
-            username: newUser.username
+            username: newUser.username,
+            isManager: newUser.username.toLowerCase() === 'manager'
         };
 
         response.status(201).json(formatNewUser);
