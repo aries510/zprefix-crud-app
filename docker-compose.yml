@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: inventory
       POSTGRES_DB: zprefix_inventory
     volumes:
-      - $HOME/docker/volumes/postgres:/var/lib/postgresql/
+      - zprefix_postgres_data:/var/lib/postgresql/
     ports:
       - "5432:5432"
     healthcheck:
@@ -41,3 +41,6 @@ services:
       - CHOKIDAR_USEPOLLING=true
     depends_on:
       - api
+
+volumes:
+  zprefix_postgres_data:
